@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSS değişkenleriyle karanlık tema | Deniz Şahin</title>
+  <meta name="description" content="CSS değişkenleri ve birkaç satır JavaScript ile karanlık ve aydınlık tema yapımı.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <script src="../js/init.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-title-en="A dark theme with CSS variables | Deniz Şahin">
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="logo" href="../index.html">Deniz Şahin</a>
+      <div class="tools">
+        <button class="tool" type="button" data-action="lang" aria-label="Switch to English" data-en-aria-label="Türkçeye geç" data-en="TR">EN</button>
+        <button class="tool" type="button" data-action="theme" aria-label="Temayı değiştir" data-en-aria-label="Change theme">
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap article">
+    <a href="../index.html#blog" data-en="All posts">Tüm yazılar</a>
+    <h1 data-en="A dark theme with CSS variables">CSS değişkenleriyle karanlık tema</h1>
+
+    <div class="only-tr" lang="tr">
+<p>Karanlık tema için ikinci bir CSS dosyası yazmak gerekmez. Renkleri değişkenlerde toplarsan tema değiştirmek, birkaç değişkenin değerini değiştirmek olur.</p>
+<h2>1. Renklere isim ver</h2>
+<pre><code>:root {
+  --bg: #f4f7f5;
+  --text: #10231f;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0a1715;
+  --text: #e8f1ed;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}</code></pre>
+<p>Sayfanın geri kalanı yalnızca <code>var(--bg)</code> ve <code>var(--text)</code> kullanır. Hangi temanın açık olduğunu bilmesi gerekmez.</p>
+<h2>2. Düğmeyi bağla</h2>
+<pre><code>const root = document.documentElement;
+
+button.addEventListener('click', () =&gt; {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('theme', root.dataset.theme);
+});</code></pre>
+<p>Düğme <code>html</code> etiketindeki <code>data-theme</code> değerini değiştirir ve seçimi tarayıcıda saklar.</p>
+<h2>3. Açılışta doğru temayı uygula</h2>
+<pre><code>const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.dataset.theme =
+  localStorage.getItem('theme') || (dark ? 'dark' : 'light');</code></pre>
+<p>Önce kayıtlı seçime, yoksa cihazın ayarına bakılır. Bu kodu <code>head</code> içinde çalıştır. Sayfanın sonuna koyarsan sayfa önce aydınlık açılır, sonra kararır.</p>
+<h2>Küçük bir ek</h2>
+<p>Karanlık temaya <code>color-scheme: dark</code> de ekle. Böylece kaydırma çubukları ve form alanları da temaya uyar.</p>
+    </div>
+
+    <div class="only-en" lang="en">
+<p>A dark theme does not need a second CSS file. If you keep your colors in variables, switching the theme only means changing a few values.</p>
+<h2>1. Name your colors</h2>
+<pre><code>:root {
+  --bg: #f4f7f5;
+  --text: #10231f;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0a1715;
+  --text: #e8f1ed;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}</code></pre>
+<p>The rest of the page only uses <code>var(--bg)</code> and <code>var(--text)</code>. It doesn’t need to know which theme is on.</p>
+<h2>2. Connect the button</h2>
+<pre><code>const root = document.documentElement;
+
+button.addEventListener('click', () =&gt; {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('theme', root.dataset.theme);
+});</code></pre>
+<p>The button changes the <code>data-theme</code> value on the <code>html</code> tag and saves the choice in the browser.</p>
+<h2>3. Apply the right theme on load</h2>
+<pre><code>const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.dataset.theme =
+  localStorage.getItem('theme') || (dark ? 'dark' : 'light');</code></pre>
+<p>It checks the saved choice first, then the device setting. Run this code inside <code>head</code>. If you put it at the end of the page, the page opens light and then turns dark.</p>
+<h2>One small extra</h2>
+<p>Add <code>color-scheme: dark</code> to the dark theme as well, so scrollbars and form fields match it.</p>
+    </div>
+  </main>
+
+  <footer class="wrap footer">
+    <p>© <span id="year">2026</span> Deniz Şahin</p>
+    <a href="../index.html#iletisim" data-en="Contact">İletişim</a>
+  </footer>
+  <script src="../js/main.js"></script>
+</body>
+</html>

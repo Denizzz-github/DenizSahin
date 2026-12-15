@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>delay() yerine millis() kullanmak | Deniz Şahin</title>
+  <meta name="description" content="Arduino'da delay() kullanmadan LED yakıp söndürme: millis() ile zaman kontrolü.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <script src="../js/init.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-title-en="Using millis() instead of delay() | Deniz Şahin">
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="logo" href="../index.html">Deniz Şahin</a>
+      <div class="tools">
+        <button class="tool" type="button" data-action="lang" aria-label="Switch to English" data-en-aria-label="Türkçeye geç" data-en="TR">EN</button>
+        <button class="tool" type="button" data-action="theme" aria-label="Temayı değiştir" data-en-aria-label="Change theme">
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap article">
+    <a href="../index.html#blog" data-en="All posts">Tüm yazılar</a>
+    <h1 data-en="Using millis() instead of delay()">delay() yerine millis() kullanmak</h1>
+
+    <div class="only-tr" lang="tr">
+<p>Arduino’ya başlarken yazılan ilk program genellikle LED yakıp söndürmektir ve içinde <code>delay()</code> vardır:</p>
+<pre><code>void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(500);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(500);
+}</code></pre>
+<p>Bu kod çalışır, ama <code>delay(500)</code> sırasında <code>loop()</code> yarım saniye durur. O sırada bir düğmeye basılırsa program bunu göremez.</p>
+<h2>Beklemek yerine saate bak</h2>
+<p><code>millis()</code>, kart açıldığından beri geçen süreyi milisaniye olarak verir. Son değişikliğin zamanını saklayıp her turda “süre doldu mu?” diye sorabiliriz:</p>
+<pre><code>const unsigned long INTERVAL = 500;
+unsigned long lastChange = 0;
+bool ledOn = false;
+
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  if (now - lastChange &gt;= INTERVAL) {
+    lastChange = now;
+    ledOn = !ledOn;
+    digitalWrite(LED_BUILTIN, ledOn ? HIGH : LOW);
+  }
+
+  // Düğme okuma, sensör ölçme gibi işler
+  // burada beklemeden çalışmaya devam eder.
+}</code></pre>
+<h2>Neden çıkarma işlemi?</h2>
+<p><code>millis()</code> yaklaşık 50 gün sonra sıfırlanır. <code>now - lastChange</code> işaretsiz sayılarla yapıldığı için sıfırlanma anında da doğru sonucu verir. <code>now &gt;= lastChange + INTERVAL</code> yazarsan o anda hata oluşabilir. Değişkenlerin <code>unsigned long</code> olması bu yüzden önemli.</p>
+<h2>Ne zaman hangisi?</h2>
+<p>Program tek bir iş yapıyorsa <code>delay()</code> yeterlidir. Aynı anda birden fazla iş yürüyecekse <code>millis()</code> kullan.</p>
+    </div>
+
+    <div class="only-en" lang="en">
+<p>The first program most people write for an Arduino blinks an LED, and it uses <code>delay()</code>:</p>
+<pre><code>void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(500);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(500);
+}</code></pre>
+<p>This works, but during <code>delay(500)</code> the <code>loop()</code> stops for half a second. If someone presses a button in that time, the program misses it.</p>
+<h2>Check the clock instead of waiting</h2>
+<p><code>millis()</code> returns the number of milliseconds since the board started. We can store the time of the last change and ask on every pass whether enough time has gone by:</p>
+<pre><code>const unsigned long INTERVAL = 500;
+unsigned long lastChange = 0;
+bool ledOn = false;
+
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  if (now - lastChange &gt;= INTERVAL) {
+    lastChange = now;
+    ledOn = !ledOn;
+    digitalWrite(LED_BUILTIN, ledOn ? HIGH : LOW);
+  }
+
+  // Reading buttons, measuring sensors and other work
+  // keeps running here without waiting.
+}</code></pre>
+<h2>Why subtract?</h2>
+<p><code>millis()</code> rolls over to zero after about 50 days. Because <code>now - lastChange</code> uses unsigned numbers, it still gives the right result at that moment. Writing <code>now &gt;= lastChange + INTERVAL</code> can fail there. This is why the variables must be <code>unsigned long</code>.</p>
+<h2>Which one, when?</h2>
+<p>If the program does only one thing, <code>delay()</code> is enough. If several things must run at the same time, use <code>millis()</code>.</p>
+    </div>
+  </main>
+
+  <footer class="wrap footer">
+    <p>© <span id="year">2026</span> Deniz Şahin</p>
+    <a href="../index.html#iletisim" data-en="Contact">İletişim</a>
+  </footer>
+  <script src="../js/main.js"></script>
+</body>
+</html>

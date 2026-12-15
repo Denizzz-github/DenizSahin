@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fonksiyonun içinde sizeof neden değişiyor? | Deniz Şahin</title>
+  <meta name="description" content="C dilinde bir dizi fonksiyona gönderilince neden işaretçiye dönüşür ve sizeof neden farklı sonuç verir?">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <script src="../js/init.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-title-en="Why does sizeof change inside a function? | Deniz Şahin">
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="logo" href="../index.html">Deniz Şahin</a>
+      <div class="tools">
+        <button class="tool" type="button" data-action="lang" aria-label="Switch to English" data-en-aria-label="Türkçeye geç" data-en="TR">EN</button>
+        <button class="tool" type="button" data-action="theme" aria-label="Temayı değiştir" data-en-aria-label="Change theme">
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap article">
+    <a href="../index.html#blog" data-en="All posts">Tüm yazılar</a>
+    <h1 data-en="Why does sizeof change inside a function?">Fonksiyonun içinde sizeof neden değişiyor?</h1>
+
+    <div class="only-tr" lang="tr">
+<p>Aynı diziye iki yerde <code>sizeof</code> uygulayalım:</p>
+<pre><code>#include &lt;stdio.h&gt;
+
+void show(int numbers[]) {
+    printf("%zu\n", sizeof(numbers));
+}
+
+int main(void) {
+    int numbers[10] = {0};
+    printf("%zu\n", sizeof(numbers));
+    show(numbers);
+    return 0;
+}</code></pre>
+<p><code>int</code> 4 bayt, işaretçi 8 bayt olan bir bilgisayarda çıktı önce 40, sonra 8 olur. Dizi aynı, ama sonuç farklı.</p>
+<h2>Fonksiyona dizi değil, adres gider</h2>
+<p>C’de bir diziyi fonksiyona gönderince dizinin tamamı kopyalanmaz, ilk elemanının adresi gönderilir. Parametreyi <code>int numbers[]</code> yazsan da derleyici onu <code>int *numbers</code> olarak görür. Yani fonksiyonun içindeki <code>sizeof</code> dizinin değil, işaretçinin boyutunu verir.</p>
+<h2>Çözüm: eleman sayısını da gönder</h2>
+<p>Eleman sayısını dizinin tanımlandığı yerde hesapla ve ikinci parametre olarak ver:</p>
+<pre><code>int sum(const int *numbers, size_t count) {
+    int total = 0;
+    for (size_t i = 0; i &lt; count; i++) {
+        total += numbers[i];
+    }
+    return total;
+}
+
+int main(void) {
+    int numbers[] = {4, 8, 15};
+    size_t count = sizeof(numbers) / sizeof(numbers[0]);
+    printf("%d\n", sum(numbers, count));   /* 27 */
+    return 0;
+}</code></pre>
+<p><code>sizeof(numbers) / sizeof(numbers[0])</code> yalnızca dizinin tanımlandığı yerde doğru çalışır. Fonksiyonun içinde aynı satırı yazarsan yanlış sayı alırsın. Derleyici uyarılarını <code>-Wall</code> ile açarsan GCC ve Clang bu hatayı genellikle haber verir.</p>
+    </div>
+
+    <div class="only-en" lang="en">
+<p>Let’s apply <code>sizeof</code> to the same array in two places:</p>
+<pre><code>#include &lt;stdio.h&gt;
+
+void show(int numbers[]) {
+    printf("%zu\n", sizeof(numbers));
+}
+
+int main(void) {
+    int numbers[10] = {0};
+    printf("%zu\n", sizeof(numbers));
+    show(numbers);
+    return 0;
+}</code></pre>
+<p>On a computer with 4-byte <code>int</code> and 8-byte pointers, this prints 40 and then 8. Same array, different result.</p>
+<h2>The function gets an address, not an array</h2>
+<p>When you pass an array to a function in C, the array is not copied. The address of its first element is passed instead. Even if you write the parameter as <code>int numbers[]</code>, the compiler treats it as <code>int *numbers</code>. So <code>sizeof</code> inside the function gives the size of the pointer.</p>
+<h2>The fix: pass the count too</h2>
+<p>Calculate the number of elements where the array is defined and pass it as a second parameter:</p>
+<pre><code>int sum(const int *numbers, size_t count) {
+    int total = 0;
+    for (size_t i = 0; i &lt; count; i++) {
+        total += numbers[i];
+    }
+    return total;
+}
+
+int main(void) {
+    int numbers[] = {4, 8, 15};
+    size_t count = sizeof(numbers) / sizeof(numbers[0]);
+    printf("%d\n", sum(numbers, count));   /* 27 */
+    return 0;
+}</code></pre>
+<p><code>sizeof(numbers) / sizeof(numbers[0])</code> is only correct where the array is defined. The same line inside the function gives the wrong number. If you turn on warnings with <code>-Wall</code>, GCC and Clang will usually catch this.</p>
+    </div>
+  </main>
+
+  <footer class="wrap footer">
+    <p>© <span id="year">2026</span> Deniz Şahin</p>
+    <a href="../index.html#iletisim" data-en="Contact">İletişim</a>
+  </footer>
+  <script src="../js/main.js"></script>
+</body>
+</html>
